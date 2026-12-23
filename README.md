@@ -48,3 +48,7 @@ please [Read the documentation for project](docs/info.md)
 
 Acknowledgements
 Aeolus CPU Core designed by James Ashie Kotey and K Arjunan
+
+---
+
+Part of **[SHaRC](https://sheffield-chip-design-team.github.io/SHaRC/)**, the University of Sheffield's student-led chip design group.
