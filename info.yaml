@@ -3,7 +3,7 @@ project:
   title:        "Super-Simple-SPI-CPU"   # Project title
   author:       "James Ashie Kotey"      # Your name
   discord:      "Enjimneering"      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "A 4-bit CPU using the SPI Flash RAM from the QSPI PMOD to load programs."      # One line description of what your project does
+  description:  "A 4-bit CPU that runs its program from an external SPI RAM (23LC512)"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     30000000     # Clock frequency in Hz (or 0 if not applicable)
 
@@ -30,14 +30,14 @@ project:
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "DATA_A[0]"
-  ui[1]: "DATA_A[1]"
-  ui[2]: "DATA_A[2]"
-  ui[3]: "DATA_A[3]"
-  ui[4]: "DATA_B[0]"
-  ui[5]: "DATA_B[1]"
-  ui[6]: "DATA_B[2]"
-  ui[7]: "DATA_B[3]"
+  ui[0]: "DATA_B[0]"
+  ui[1]: "DATA_B[1]"
+  ui[2]: "DATA_B[2]"
+  ui[3]: "DATA_B[3]"
+  ui[4]: "DATA_A[0]"
+  ui[5]: "DATA_A[1]"
+  ui[6]: "DATA_A[2]"
+  ui[7]: "DATA_A[3]"
   
   # Outputs
   uo[0]: "OUT_REG[0]"

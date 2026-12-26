@@ -1,21 +1,97 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+# Super-Simple-SPI-CPU
 
-# Super-Simple-SPI CPU
-Authors: James Ashie Kotey, Bowen Shi, and Mohammad Eissa
+[![Tests](../../actions/workflows/test.yaml/badge.svg)](../../actions/workflows/test.yaml) [![Datasheet](../../actions/workflows/docs.yaml/badge.svg)](../../actions/workflows/docs.yaml)
 
-This repository contains a tiny **4‑bit microcoded CPU** designed for **TinyTapeout (GF180MCU)** that fetches its program over **SPI** from external memory (e.g. an RP2040 emulating 23LC512‑style RAM). The demo configuration runs a microcoded **4×4‑bit → 8‑bit multiplier**, mapping the TinyTapeout pins as:
+**A complete 4-bit processor in about 1,200 logic cells: 16 instructions, two to a byte, fetched over four wires.** It cannot multiply. So we taught it: a 14-byte program multiplies any two 4-bit numbers with shifts and adds.
 
-- `ui_in[7:4]`  → operand **A** (4‑bit)
-- `ui_in[3:0]`  → operand **B** (4‑bit)
-- `uo_out[7:0]` → O Register (8-bits)
+<p align="center"><a href="#layout"><img src="docs/layout/all_layers.png" width="520" alt="The chip layout: coloured metal layers over rows of logic cells"></a></p>
 
-At a glance, this project showcases:
+**[Tiny Tapeout page](https://tinytapeout.com/chips/ttgf0p2/tt_um_spi_cpu_top)** · **[Datasheet](docs/info.md)** · **[Bring-up plan](docs/bringup.md)** · **[Manufactured version](../../releases/tag/ttgf0p2-tapeout)** · **[SHaRC website](https://sheffield-chip-design-team.github.io/SHaRC/projects.html)**
 
-- A compact **single-cycle datapath** (register file, ALU, shift register, accumulator)
-- An instruction stream fetched from **external SPI memory**
-- A complete **TinyTapeout‑ready top level** with tests and simulation setup
+## At a glance
 
----
+| | |
+|---|---|
+| Made on | Tiny Tapeout GF 0p2, project 609, GlobalFoundries 180 nm |
+| Status | Manufactured, chips back. Silicon result: [not yet recorded](docs/bringup.md#results) |
+| Size | 1x1 tile, 346.64 × 160.72 µm |
+| Logic | 1,199 standard cells, 127 of them flip-flops, joined by 32 mm of wire |
+| Clock | 30 MHz, with 7.7 ns of each 33 ns cycle to spare at the slowest corner |
+| Speed | About 450,000 instructions a second: the serial memory sets the pace |
+| Program | Up to 4,096 bytes in an external SPI RAM (23LC512), two instructions in each |
+| Checked | Every one of the 256 multiplications is correct in simulation of the manufactured RTL |
+
+## The multiplier, line by line
+
+Each byte holds two instructions, and the **low half runs first**. `SF` is the shift register, and the flag remembers the last bit shifted out to the right.
+
+| Byte | Runs | What happens |
+|---|---|---|
+| `10` | `LDA` `LDB` | Read A and B from the pins |
+| `64` | `LDSB` `RSH` | flag = bit 0 of B |
+| `68` | `SNZA` `RSH` | If set, add A; flag = bit 1 of B |
+| `53` | `LDSA` `LSH` | SF = A × 2 |
+| `49` | `SNZS` `LDSB` | If set, add A × 2; reload B |
+| `66` `36` | `RSH` `RSH` `RSH` `LDSA` | flag = bit 2 of B; SF = A |
+| `55` | `LSH` `LSH` | SF = A × 4 |
+| `49` | `SNZS` `LDSB` | If set, add A × 4; reload B |
+| `66` `66` | `RSH` four times | flag = bit 3 of B |
+| `53` `55` | `LDSA` `LSH` `LSH` `LSH` | SF = A × 8 |
+| `29` | `SNZS` `LDO` | If set, add A × 8; **show the answer** |
+
+It takes 1,950 clocks from reset to answer, 65 µs at 30 MHz.
+
+## Instruction set
+
+| Code | Name | Does | Code | Name | Does |
+|---|---|---|---|---|---|
+| 0 | `LDA` | A = `ui[7:4]` | 8 | `SNZA` | If the flag is set, ACC += A |
+| 1 | `LDB` | B = `ui[3:0]` | 9 | `SNZS` | If the flag is set, ACC += SF |
+| 2 | `LDO` | Output = ACC | A | `ADD` | ACC = A + B |
+| 3 | `LDSA` | SF = A | B | `SUB` | ACC = A - B |
+| 4 | `LDSB` | SF = B | C | `AND` | ACC = A and B |
+| 5 | `LSH` | SF = SF × 2 | D | `OR` | ACC = A or B |
+| 6 | `RSH` | SF = SF ÷ 2, flag = bit lost | E | `XOR` | ACC = A xor B |
+| 7 | `CLR` | ACC = 0 | F | `INV` | ACC = not A |
+
+There are no jumps. The program runs to the end of the 4 KB and starts again, so the answer keeps up with the input pins.
+
+## How it works
+
+```mermaid
+flowchart LR
+  RAM[(SPI RAM)] <--> F[Fetch<br>12-bit program counter] -- two opcodes --> DEC[Decoder]
+  DEC -. controls .-> ALU
+  IN[ui: A and B] --> REG[Registers A, B] --> ALU[ALU]
+  REG --> SF[Shift register<br>and flag] --> ALU
+  ALU <--> ACC[Accumulator] --> O[Output: uo]
+```
+
+The datapath is the Aeolus core. Around it, `spi_wrap.v` keeps the program counter, fetches a byte, and runs its two halves one after the other. A fetch takes about 133 clocks and an instruction takes one, so nearly all the time goes on reading memory.
+
+## Pins
+
+| Pin | Direction | Function |
+|---|---|---|
+| `ui[7:4]` | in | A |
+| `ui[3:0]` | in | B |
+| `uo[7:0]` | out | Output register |
+| `uio[0]` | out | SPI chip select |
+| `uio[1]` | out | SPI data to the memory |
+| `uio[2]` | in | SPI data from the memory |
+| `uio[3]` | out | SPI clock, half the chip clock |
+| `uio[7]` | out | High for a clock when an instruction runs |
+
+## Known limits
+
+Found while writing the bring-up plan, by simulating the manufactured RTL.
+
+- **The QSPI Pmod will not work.** Its flash and RAM expect 24-bit addresses, and this CPU sends 16. Use a 23LC512, or a microcontroller that behaves like one: the [bring-up plan](docs/bringup.md) has one in 25 lines of Python.
+- **Put `SNZA` and `SNZS` in the low half of a byte.** In the high half they add again on every clock until the next byte arrives.
+- **`RSH` keeps only the low 4 bits.** 36 shifted right gives 2, not 18.
+- **Fill unused memory with `77`** (`CLR CLR`), because the program counter runs through all of it.
+
+`main` has moved on slightly since tapeout: `config.json`, `cpu.v`, `spi_read_byte.v` and `spi_wrap.v` differ from the manufactured version. Use the [`ttgf0p2-tapeout`](../../releases/tag/ttgf0p2-tapeout) tag to match the silicon.
 
 ## Layout
 
@@ -42,38 +118,26 @@ VPWR red, VGND blue. The Metal4 straps run vertically and feed the Metal1 rails 
 
 The images are made with [`docs/layout/render_layout.py`](docs/layout/render_layout.py) (KLayout).
 
-## Quick start - running the Tests
+## Run the tests
 
-- Clone the repo and install the simulation dependencies (Python, cocotb, Icarus Verilog).
-- From the `test/` directory, run:
+You need Python 3 and Icarus Verilog 12 or earlier; version 13 rejects a parameter used above its declaration, which this RTL does.
 
-  ```sh
-  cd test
-  make -B results.xml
-  ```
+```sh
+pip install -r test/requirements.txt
+cd test
+make -B
+```
 
-  This compiles the design, runs cocotb tests (including a full 4×4 multiplier sweep), and produces a `tb.fst` waveform for inspection.
+The tests run ten random multiplications, watch the SPI bus, reset the CPU in the middle of a program and check the pin directions.
 
-- On real TinyTapeout hardware, connect the SPI pins to an RP2040 or similar microcontroller that emulates a simple 0x03‑READ‑only SPI RAM and loads the microcode.
+## Credits
 
----
+James Ashie Kotey, Bowen Shi and Mohammad Eissa, SHaRC. The Aeolus CPU core is by James Ashie Kotey and K Arjunan.
 
-## Full documentation
+## Use it
 
-For full details on:
-
-- Block diagram and module descriptions
-- Instruction set and microcode layout
-- Testbench structure and cocotb tests
-- Expected external hardware setup (RP2040 SPI RAM emulation)
-- Licensing (CERN‑OHL‑S‑2.0)
-
-please [Read the documentation for project](docs/info.md)
-
-
-Acknowledgements
-Aeolus CPU Core designed by James Ashie Kotey and K Arjunan
+Licensed under [Apache-2.0](LICENSE): free to use, change and build on, commercially too. Keep the licence and copyright notices, **credit SHaRC, and tell us what you made** on [LinkedIn](https://www.linkedin.com/company/sharc-sheffield/) or [Instagram](https://www.instagram.com/sharc_sheffield/). We would love to see it.
 
 ---
 
-Part of **[SHaRC](https://sheffield-chip-design-team.github.io/SHaRC/)**, the University of Sheffield's student-led chip design group.
+Part of **[SHaRC](https://sheffield-chip-design-team.github.io/SHaRC/)** (Sheffield Hardware and Reconfigurable Computing), the University of Sheffield's student-led chip design group. Made with [Tiny Tapeout](https://tinytapeout.com). · [Website](https://sheffield-chip-design-team.github.io/SHaRC/) · [LinkedIn](https://www.linkedin.com/company/sharc-sheffield/) · [Instagram](https://www.instagram.com/sharc_sheffield/)
