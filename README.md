@@ -123,7 +123,7 @@ VPWR red, VGND blue. The Metal4 straps run vertically and feed the Metal1 rails 
 
 <p align="center"><img src="docs/layout/power.png" width="640" alt="Power network"></p>
 
-The images are made with [`docs/layout/render_layout.py`](docs/layout/render_layout.py) (KLayout), with the SHaRC logo added in the corner afterwards.
+The images are made with [`docs/layout/render_layout.py`](docs/layout/render_layout.py) (KLayout), with the project's logo added in the corner afterwards.
 
 ## Run the tests
 
