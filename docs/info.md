@@ -1,6 +1,6 @@
 ## How it works
 
-A 4-bit processor that reads its program over SPI from an external RAM. Each byte holds two 4-bit instructions, and the low half runs first. There are no jumps: a 12-bit program counter runs through 4,096 bytes and starts again.
+Aeolus is a 4-bit processor that reads its program over SPI from an external RAM. Each byte holds two 4-bit instructions, and the low half runs first. There are no jumps: a 12-bit program counter runs through 4,096 bytes and starts again.
 
 The parts are registers A and B (4 bits, loaded from the input pins), an 8-bit accumulator (ACC), an 8-bit shift register (SF) with a flag that remembers the last bit shifted out to the right, an ALU, and the output register on `uo`.
 
