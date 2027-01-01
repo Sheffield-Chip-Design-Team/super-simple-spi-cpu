@@ -1,8 +1,15 @@
-# Super-Simple-SPI-CPU
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/super-simple-spi-cpu-dark.svg">
+    <img src="docs/logo/super-simple-spi-cpu-light.svg" width="448" alt="Aeolus, the Super-Simple-SPI-CPU">
+  </picture>
+</h1>
 
 [![Tests](../../actions/workflows/test.yaml/badge.svg)](../../actions/workflows/test.yaml) [![Datasheet](../../actions/workflows/docs.yaml/badge.svg)](../../actions/workflows/docs.yaml)
 
-**A complete 4-bit processor in about 1,200 logic cells: 16 instructions, two to a byte, fetched over four wires.** It cannot multiply. So we taught it: a 14-byte program multiplies any two 4-bit numbers with shifts and adds.
+**Aeolus is a complete 4-bit processor in about 1,200 logic cells: 16 instructions, two to a byte, fetched over four wires.** It cannot multiply. So we taught it: a 14-byte program multiplies any two 4-bit numbers with shifts and adds.
+
+Tiny Tapeout lists the chip as Super-Simple-SPI-CPU. Aeolus is the name of the processor core inside it.
 
 <p align="center"><a href="#layout"><img src="docs/layout/all_layers.png" width="520" alt="The chip layout: coloured metal layers over rows of logic cells"></a></p>
 
